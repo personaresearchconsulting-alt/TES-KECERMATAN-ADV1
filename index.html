@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id" oncontextmenu="return false" onselectstart="return false">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <title>Persona Research & Consulting - Secure Portal</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root{--navy:#0b2340;--gold:#d4a017;--gray:#f1f5f9;--danger:#e74c3c;--success:#2ecc71;--blue:#3498db}
+        body { -webkit-user-select: none; user-select: none; margin:0; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#0b2340; display:flex; justify-content:center; align-items:center; min-height:100vh; color:#fff }
+        .secure-wrap { width:90%; max-width:450px; background:#fff; padding:40px; border-radius:15px; box-shadow:0 20px 50px rgba(0,0,0,0.5); color:#333; text-align:center; position:relative; overflow:hidden }
+        .secure-wrap::before { content:""; position:absolute; top:0; left:0; width:100%; height:5px; background:linear-gradient(90deg, var(--gold), var(--navy)) }
+        input { width:100%; padding:15px; margin:15px 0; border:2px solid #ddd; border-radius:8px; box-sizing:border-box; font-size:16px; outline:none; transition:0.3s }
+        input:focus { border-color: var(--navy) }
+        .btn-lock { width:100%; padding:15px; background:var(--navy); color:var(--gold); border:none; border-radius:8px; cursor:pointer; font-weight:800; font-size:16px; text-transform:uppercase }
+        .error-msg { color:var(--danger); font-size:13px; margin-top:10px; display:none }
+        #mainContent { display:none; width:100%; }
+        /* Tampilan Tes (Inherited from your source) */
+        .test-container { background:#fff; color:#333; width:100%; max-width:980px; border-radius:8px; padding:20px; box-sizing:border-box }
+    </style>
+</head>
+<body>
+
+    <div id="authGate" class="secure-wrap">
+        <h2 style="color:var(--navy); margin-bottom:5px">AUTHENTICATION</h2>
+        <p style="font-size:12px; color:#666; margin-bottom:20px">Persona Research & Consulting Secure System</p>
+        <input type="password" id="passKey" placeholder="Masukkan Password Akses">
+        <button class="btn-lock" onclick="validateAccess()">Unlock System</button>
+        <p id="errMsg" class="error-msg">Akses Ditolak: Password Salah atau Limit Perangkat Tercapai.</p>
+        <p style="font-size:10px; color:#999; margin-top:20px">Expired: 07 April 2026</p>
+    </div>
+
+    <div id="mainContent">
+        <p>Memuat sistem tes...</p>
+    </div>
+
+<script>
+    // Konfigurasi Keamanan
+    const CONFIG = {
+        H_KEY: '66953049b4073e51d45145b2e88a3a0e5f9848f108f906f0e6c641f39f75f91d', // Hash agung2002
+        EXP_DATE: new Date('2026-04-07T23:59:59'),
+        MAX_DEVICES: 2
+    };
+
+    async function hash(string) {
+        const utf8 = new TextEncoder().encode(string);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', utf8);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function validateAccess() {
+        const input = document.getElementById('passKey').value;
+        const msg = document.getElementById('errMsg');
+        const hashedInput = await hash(input);
+
+        // 1. Cek Tanggal
+        if (new Date() > CONFIG.EXP_DATE) {
+            msg.textContent = "Masa berlaku link telah habis (Expired).";
+            msg.style.display = 'block';
+            return;
+        }
+
+        // 2. Cek Perangkat (Fingerprint sederhana via LocalStorage)
+        let deviceID = localStorage.getItem('_prc_dev_id');
+        let knownDevices = JSON.parse(localStorage.getItem('_prc_known_list') || '[]');
+
+        if (!deviceID) {
+            if (knownDevices.length >= CONFIG.MAX_DEVICES) {
+                msg.textContent = "Batas maksimal 2 perangkat tercapai.";
+                msg.style.display = 'block';
+                return;
+            }
+            deviceID = 'DEV-' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('_prc_dev_id', deviceID);
+            knownDevices.push(deviceID);
+            localStorage.setItem('_prc_known_list', JSON.stringify(knownDevices));
+        }
+
+        // 3. Cek Password
+        if (hashedInput === CONFIG.H_KEY) {
+            alert('Akses Diterima. Selamat Mengerjakan.');
+            // Inject konten tes atau alihkan ke modul utama
+            window.location.href = 'hurufadv1.html'; 
+        } else {
+            msg.textContent = "Password tidak valid.";
+            msg.style.display = 'block';
+        }
+    }
+
+    // Anti-DevTools basic
+    document.onkeydown = function(e) {
+        if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74 || e.keyCode == 67))) return false;
+    };
+</script>
+</body>
+</html>
